@@ -1,1 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trivia Arena — Homework 9</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+    .card {
+      width: 100%;
+      max-width: 600px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .home-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .home-link:hover { text-decoration: underline; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #94a3b8;
+    }
+    h1 { font-size: 1.75rem; margin-bottom: 0.35rem; }
+    .subtitle { color: #94a3b8; font-size: 0.95rem; margin-bottom: 1.5rem; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 0.4rem;
+      margin-top: 1rem;
+    }
+    select, button {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    button.primary {
+      margin-top: 1.5rem;
+      background: #0284c7;
+      border-color: #38bdf8;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover:not(:disabled) { background: #0369a1; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none; }
 
+    /* Loading & Error states */
+    .status-box {
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+    .spinner {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 1rem;
+      border: 3px solid #334155;
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-box {
+      background: rgba(127, 29, 29, 0.35);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    /* Quiz UI */
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 0.75rem;
+    }
+    .score-pill {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    .progress-track {
+      height: 6px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #38bdf8;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .question-tags {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .question-text {
+      font-size: 1.15rem;
+      line-height: 1.45;
+      margin-bottom: 1.25rem;
+    }
+    .options { display: flex; flex-direction: column; gap: 0.7rem; }
+    .option-btn {
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: #172554;
+    }
+    .option-btn.correct {
+      background: rgba(20, 83, 45, 0.75);
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+    .option-btn.wrong {
+      background: rgba(127, 29, 29, 0.75);
+      border-color: #ef4444;
+      color: #fee2e2;
+    }
+    .feedback {
+      margin-top: 1rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+      min-height: 1.4rem;
+    }
+    .feedback.ok { color: #4ade80; }
+    .feedback.bad { color: #f87171; }
+
+    /* Results */
+    .results { text-align: center; }
+    .final-score {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #38bdf8;
+      margin: 0.75rem 0 0.25rem;
+    }
+    .stats {
+      color: #cbd5e1;
+      margin-bottom: 1.5rem;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="top-bar">
+      <a class="home-link" href="/">&larr; Back to Home</a>
+      <span class="badge">Powered by OpenTDB</span>
+    </div>
+
+    <!-- Setup Screen -->
+    <section id="setup-view">
+      <h1>Trivia Arena</h1>
+      <p class="subtitle">Test your knowledge with live trivia questions. Easy = 10 pts, Medium = 20 pts, Hard = 30 pts.</p>
+
+      <label for="category">Category</label>
+      <select id="category">
+        <option value="">Any Category</option>
+      </select>
+
+      <label for="difficulty">Difficulty</label>
+      <select id="difficulty">
+        <option value="">Any Difficulty</option>
+        <option value="easy">Easy (10 pts)</option>
+        <option value="medium">Medium (20 pts)</option>
+        <option value="hard">Hard (30 pts)</option>
+      </select>
+
+      <label for="amount">Number of Questions</label>
+      <select id="amount">
+        <option value="5" selected>5 Questions</option>
+        <option value="10">10 Questions</option>
+        <option value="15">15 Questions</option>
+      </select>
+
+      <div id="setup-error" class="error-box hidden"></div>
+      <button id="start-btn" class="primary">Start Quiz</button>
+    </section>
+
+    <!-- Loading Screen -->
+    <section id="loading-view" class="status-box hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="loading-text">Fetching live trivia questions...</p>
+    </section>
+
+    <!-- Quiz Screen -->
+    <section id="quiz-view" class="hidden">
+      <div class="quiz-meta">
+        <span id="progress-label">Question 1 of 5</span>
+        <span class="score-pill">Score: <span id="score-value">0</span></span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="question-tags">
+        <span id="q-category" class="badge"></span>
+        <span id="q-difficulty" class="badge"></span>
+      </div>
+      <h2 id="question-text" class="question-text"></h2>
+      <div id="options" class="options"></div>
+      <p id="feedback" class="feedback"></p>
+      <button id="next-btn" class="primary hidden">Next Question</button>
+    </section>
+
+    <!-- Results Screen -->
+    <section id="results-view" class="results hidden">
+      <h1 id="result-title">Quiz Complete!</h1>
+      <div class="final-score"><span id="final-points">0</span> pts</div>
+      <p id="result-stats" class="stats"></p>
+      <button id="play-again-btn" class="primary">Play Again</button>
+    </section>
+  </main>
+
+  <script>
+    const POINTS = { easy: 10, medium: 20, hard: 30 };
+
+    const views = {
+      setup: document.getElementById("setup-view"),
+      loading: document.getElementById("loading-view"),
+      quiz: document.getElementById("quiz-view"),
+      results: document.getElementById("results-view"),
+    };
+
+    const categorySelect = document.getElementById("category");
+    const difficultySelect = document.getElementById("difficulty");
+    const amountSelect = document.getElementById("amount");
+    const setupError = document.getElementById("setup-error");
+    const startBtn = document.getElementById("start-btn");
+    const loadingText = document.getElementById("loading-text");
+    const progressLabel = document.getElementById("progress-label");
+    const progressFill = document.getElementById("progress-fill");
+    const scoreValue = document.getElementById("score-value");
+    const qCategory = document.getElementById("q-category");
+    const qDifficulty = document.getElementById("q-difficulty");
+    const questionText = document.getElementById("question-text");
+    const optionsBox = document.getElementById("options");
+    const feedback = document.getElementById("feedback");
+    const nextBtn = document.getElementById("next-btn");
+    const resultTitle = document.getElementById("result-title");
+    const finalPoints = document.getElementById("final-points");
+    const resultStats = document.getElementById("result-stats");
+    const playAgainBtn = document.getElementById("play-again-btn");
+
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+
+    function showView(name) {
+      Object.entries(views).forEach(([key, el]) => {
+        el.classList.toggle("hidden", key !== name);
+      });
+    }
+
+    function showError(message) {
+      setupError.textContent = message;
+      setupError.classList.remove("hidden");
+    }
+
+    function clearError() {
+      setupError.textContent = "";
+      setupError.classList.add("hidden");
+    }
+
+    function decodeHTML(text) {
+      const doc = new DOMParser().parseFromString(text, "text/html");
+      return doc.documentElement.textContent || "";
+    }
+
+    function shuffle(items) {
+      const arr = [...items];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    async function loadCategories() {
+      try {
+        const res = await fetch("https://opentdb.com/api_category.php");
+        if (!res.ok) throw new Error("Category request failed");
+        const data = await res.json();
+        (data.trivia_categories || []).forEach(cat => {
+          const opt = document.createElement("option");
+          opt.value = cat.id;
+          opt.textContent = cat.name;
+          categorySelect.appendChild(opt);
+        });
+      } catch {
+        // Keep "Any Category" usable even if category lookup fails
+        showError("Could not load category list, but you can still play with Any Category.");
+      }
+    }
+
+    async function startQuiz() {
+      clearError();
+      loadingText.textContent = "Fetching live trivia questions...";
+      showView("loading");
+
+      const params = new URLSearchParams({
+        amount: amountSelect.value,
+        type: "multiple",
+      });
+      if (categorySelect.value) params.set("category", categorySelect.value);
+      if (difficultySelect.value) params.set("difficulty", difficultySelect.value);
+
+      try {
+        const res = await fetch(`https://opentdb.com/api.php?${params.toString()}`);
+        if (res.status === 429) {
+          throw new Error("Too many requests! OpenTDB requires a 5-second pause between games. Please wait a moment and try again.");
+        }
+        if (!res.ok) {
+          throw new Error("The trivia service returned an error. Please try again shortly.");
+        }
+
+        const data = await res.json();
+        if (data.response_code === 1) {
+          throw new Error("Not enough questions match your filters. Try 'Any Difficulty' or fewer questions.");
+        }
+        if (data.response_code === 5) {
+          throw new Error("Rate limit reached. Please wait 5 seconds and click Start Quiz again.");
+        }
+        if (data.response_code !== 0 || !data.results || data.results.length === 0) {
+          throw new Error("Unable to load questions right now. Please try different options.");
+        }
+
+        questions = data.results;
+        currentIndex = 0;
+        score = 0;
+        correctCount = 0;
+        scoreValue.textContent = "0";
+        showView("quiz");
+        renderQuestion();
+      } catch (err) {
+        showView("setup");
+        showError(err.message || "Network error while contacting Open Trivia Database. Check your connection and try again.");
+      }
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      const total = questions.length;
+      const pct = ((currentIndex + 1) / total) * 100;
+
+      progressLabel.textContent = `Question ${currentIndex + 1} of ${total}`;
+      progressFill.style.width = `${pct}%`;
+      qCategory.textContent = decodeHTML(q.category);
+      qDifficulty.textContent = q.difficulty.toUpperCase();
+      questionText.textContent = decodeHTML(q.question);
+
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      nextBtn.classList.add("hidden");
+      optionsBox.innerHTML = "";
+
+      const correct = decodeHTML(q.correct_answer);
+      const choices = shuffle([correct, ...q.incorrect_answers.map(decodeHTML)]);
+
+      choices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = choice;
+        btn.addEventListener("click", () => handleAnswer(btn, choice, correct, q.difficulty));
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedBtn, choice, correct, difficulty) {
+      const buttons = optionsBox.querySelectorAll("button");
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent === correct) {
+          btn.classList.add("correct");
+        }
+      });
+
+      if (choice === correct) {
+        const earned = POINTS[difficulty] || 10;
+        score += earned;
+        correctCount += 1;
+        scoreValue.textContent = score;
+        feedback.textContent = `Correct! +${earned} pts`;
+        feedback.className = "feedback ok";
+      } else {
+        selectedBtn.classList.add("wrong");
+        feedback.textContent = `Wrong! Correct answer: ${correct}`;
+        feedback.className = "feedback bad";
+      }
+
+      nextBtn.textContent = currentIndex + 1 < questions.length ? "Next Question" : "View Final Score";
+      nextBtn.classList.remove("hidden");
+    }
+
+    nextBtn.addEventListener("click", () => {
+      currentIndex += 1;
+      if (currentIndex < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    function showResults() {
+      const total = questions.length;
+      const accuracy = Math.round((correctCount / total) * 100);
+      resultTitle.textContent = accuracy >= 80 ? "Trivia Master!" : accuracy >= 50 ? "Nice Job!" : "Keep Practicing!";
+      finalPoints.textContent = score;
+      resultStats.textContent = `You answered ${correctCount} out of ${total} questions correctly (${accuracy}%).`;
+      showView("results");
+    }
+
+    startBtn.addEventListener("click", startQuiz);
+    playAgainBtn.addEventListener("click", () => showView("setup"));
+
+    loadCategories();
+  </script>
+</body>
+</html>
