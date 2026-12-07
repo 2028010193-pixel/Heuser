@@ -51,6 +51,16 @@ def api_files(filename):
     return serve_page("api", filename)
 
 
+@app.route("/embedded/")
+def embedded():
+    return serve_page("embedded")
+
+
+@app.route("/embedded/<path:filename>")
+def embedded_files(filename):
+    return serve_page("embedded", filename)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
